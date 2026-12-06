@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "PTIT · Xếp thử lịch học",
+  "version": "1.6.0",
+  "description": "Chọn nhóm lớp, xem lịch theo tuần và phát hiện trùng tiết.",
+  "content_scripts": [{
+    "matches": ["https://dkmh.ptit.edu.vn/*"],
+    "js": ["schedule.js", "planner.js"],
+    "run_at": "document_idle"
+  }]
+}
