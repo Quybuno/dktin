@@ -6,7 +6,7 @@ Tiện ích Microsoft Edge giúp sinh viên PTIT thử các nhóm lớp trước
 
 1. Trên GitHub, chọn **Code → Download ZIP** rồi giải nén.
 2. Mở `edge://extensions` và bật **Chế độ nhà phát triển** (*Developer mode*).
-3. Chọn **Load unpacked** và mở thư mục chứa `manifest.json`, `planner.js` và `schedule.js`.
+3. Chọn **Load unpacked** và mở thư mục `extension` (chứa `manifest.json`, `planner.js` và `schedule.js`).
 4. Tải lại trang đăng ký môn học. Khi trang hiển thị danh sách lớp, bạn sẽ thấy bảng **Lịch xếp thử** phía trên phần đăng ký.
 
 ## Xếp thử một nhóm lớp
@@ -30,7 +30,6 @@ Tiện ích dùng JavaScript thuần và Manifest V3. Có thể nạp trực ti�
 
 | Tệp | Chức năng |
 | --- | --- |
-| [manifest.json](manifest.json) | Khai báo phiên bản, tên miền và các tệp JavaScript mà Edge nạp. |
-| [schedule.js](schedule.js) | Đọc ngày và tiết từ thời khóa biểu, kiểm tra xung đột khi chọn hoặc thay nhóm. |
-| [planner.js](planner.js) | Đọc bảng lớp, lọc môn và giảng viên, hiển thị lịch và chi tiết buổi học. |
-"# ptit-xep-lich" 
+| [extension/manifest.json](extension/manifest.json) | Khai báo phiên bản, tên miền và các tệp JavaScript mà Edge nạp. |
+| [extension/schedule.js](extension/schedule.js) | Đọc ngày và tiết từ thời khóa biểu, kiểm tra xung đột khi chọn hoặc thay nhóm. |
+| [extension/planner.js](extension/planner.js) | Đọc bảng lớp, lọc môn và giảng viên, hiển thị lịch và chi tiết buổi học. |
