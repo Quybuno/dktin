@@ -8,7 +8,12 @@
       header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:6px 12px;border-top:3px solid #a81524}
       header select{max-width:100%;padding:4px 7px;font:inherit;border:1px solid #bac5c9;border-radius:5px}
       #status{flex:1}button{font:inherit;cursor:pointer;border:1px solid #c3cbce;border-radius:5px;background:white;color:inherit}
-      #body{height:calc(min(38vh, 390px) - 42px);overflow:auto;padding:0 8px}
+      #body{height:calc(min(38vh, 390px) - 42px);min-height:120px;overflow:auto;padding:0 8px}
+      #body.full{height:auto!important;overflow:visible}
+      #resizer{height:10px;cursor:ns-resize;display:flex;align-items:center;justify-content:center;background:#f7f8f9;border-top:1px solid #e2e6e8;user-select:none;touch-action:none}
+      #resizer::before{content:'';width:44px;height:3px;border-radius:2px;background:#b4bec2;transition:background .15s}
+      #resizer:hover::before,#resizer.dragging::before{background:#a81524}
+      #resizer[hidden]{display:none}
       #weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:7px;margin:4px 0 8px}
       table{width:100%;table-layout:fixed;border-collapse:collapse;font:10px/1.1 system-ui;text-align:center}
       caption{background:#9d1823;color:white;border-radius:5px 5px 0 0;padding:3px 0;font-weight:650}
@@ -18,8 +23,8 @@
       #detail{white-space:pre-line;max-height:7em;overflow:auto;padding:4px 12px;background:#f1f7f3}
       #detail:empty{display:none}.cell{display:block;width:100%;height:100%;min-height:12px;padding:0;border:0;border-radius:0;background:transparent;font:inherit}
     </style>
-    <section><header><strong>Lịch xếp thử</strong><select id="name-filter" aria-label="Chọn môn học"><option value="">Tất cả môn học</option></select><select id="teacher-filter" aria-label="Chọn giảng viên" disabled><option value="">Tất cả giảng viên</option></select><span id="matches" role="status"></span><span id="status" aria-live="polite">Bấm vào dòng lớp để chọn. Bấm lại để bỏ.</span><button id="toggle" aria-expanded="true">Thu gọn</button></header>
-    <div id="detail" aria-live="polite"></div><div id="body"><div id="picked"></div><div id="weeks"></div></div></section>`;
+    <section><header><strong>Lịch xếp thử</strong><select id="name-filter" aria-label="Chọn môn học"><option value="">Tất cả môn học</option></select><select id="teacher-filter" aria-label="Chọn giảng viên" disabled><option value="">Tất cả giảng viên</option></select><span id="matches" role="status"></span><span id="status" aria-live="polite">Bấm vào dòng lớp để chọn. Bấm lại để bỏ.</span><button id="full" type="button" aria-pressed="false" title="Hiện toàn bộ tất cả các tuần">Xem hết</button><button id="toggle" aria-expanded="true">Thu gọn</button></header>
+    <div id="detail" aria-live="polite"></div><div id="body"><div id="picked"></div><div id="weeks"></div></div><div id="resizer" role="separator" aria-orientation="horizontal" title="Kéo lên/xuống để đổi chiều cao · Nhấp đúp để xem hết"></div></section>`;
   const $=s=>root.querySelector(s);
   const chosen=new Map(), parseCache=new Map();
   let rows=new Map(), start=Infinity, end=-Infinity, periodCount=14, timer, signature='', rejected=[];
@@ -77,11 +82,65 @@
   $('#teacher-filter').onchange=filterNames;
   function expand(open) {
     $('#body').hidden=!open;
+    $('#resizer').hidden=!open;
     $('#toggle').textContent=open?'Thu gọn':'Mở rộng';
     $('#toggle').setAttribute('aria-expanded',String(open));
     $('#detail').hidden=!open;
   }
   $('#toggle').onclick=()=>expand($('#body').hidden);
+  const heightKey='ptit-xep-lich-height';
+  function saveHeight(val) {
+    try { if(val) localStorage.setItem(heightKey,val); else localStorage.removeItem(heightKey); } catch {}
+  }
+  function setFull(on) {
+    const body=$('#body'), btn=$('#full');
+    body.classList.toggle('full',on);
+    if(!on) body.style.height='';
+    btn.textContent=on?'Mặc định':'Xem hết';
+    btn.setAttribute('aria-pressed',String(on));
+    if(on && body.hidden) expand(true);
+    saveHeight(on?'full':'');
+  }
+  $('#full').onclick=()=>setFull(!$('#body').classList.contains('full'));
+  (()=>{
+    const body=$('#body'), resizer=$('#resizer');
+    try {
+      const saved=localStorage.getItem(heightKey);
+      if(saved==='full') setFull(true);
+      else if(saved && /^\d+$/.test(saved)) body.style.height=Math.max(120,Number(saved))+'px';
+    } catch {}
+    let dragging=false, startY=0, startH=0;
+    resizer.addEventListener('pointerdown',e=>{
+      if(e.button!==0) return;
+      e.preventDefault();
+      dragging=true;
+      resizer.classList.add('dragging');
+      resizer.setPointerCapture(e.pointerId);
+      startY=e.clientY;
+      startH=body.getBoundingClientRect().height;
+      if(body.classList.contains('full')) {
+        body.classList.remove('full');
+        $('#full').textContent='Xem hết';
+        $('#full').setAttribute('aria-pressed','false');
+      }
+      body.style.height=Math.round(startH)+'px';
+    });
+    resizer.addEventListener('pointermove',e=>{
+      if(!dragging) return;
+      const nextH=Math.max(120,Math.round(startH+(e.clientY-startY)));
+      body.style.height=nextH+'px';
+    });
+    function stopDrag(e) {
+      if(!dragging) return;
+      dragging=false;
+      resizer.classList.remove('dragging');
+      try { resizer.releasePointerCapture(e.pointerId); } catch {}
+      saveHeight(String(Math.round(body.getBoundingClientRect().height)));
+    }
+    resizer.addEventListener('pointerup',stopDrag);
+    resizer.addEventListener('pointercancel',stopDrag);
+    resizer.ondblclick=()=>setFull(!body.classList.contains('full'));
+  })();
   function pick(c) {
     const result=PTIT.select(chosen,c);
     rejected=result.conflicts || [];
